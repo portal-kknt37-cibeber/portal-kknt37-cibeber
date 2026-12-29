@@ -33,8 +33,8 @@ import {
   PROGRAM_CATEGORIES,
   GALLERY_CATEGORIES,
   NEWS_CATEGORIES,
-} from './data/defaultData';
-import AdminDashboard from './components/AdminDashboard';
+} from './defaultData';
+import AdminDashboard from './AdminDashboard';
 
 const LOCAL_STORAGE_KEY = 'portal_kknt37_cibeber_v2';
 
@@ -311,7 +311,7 @@ export default function App() {
         <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8 space-y-6">
           <div className="text-center space-y-3">
             <img
-              src={data.settings.logoUrl || '/logo-kknt37.png'}
+              src={data.settings.logoUrl || DEFAULT_DATA.settings.logoUrl}
               alt="Logo KKNT 37"
               className="h-14 mx-auto object-contain"
             />
@@ -496,7 +496,7 @@ export default function App() {
             className="flex items-center gap-3 text-left shrink-0"
           >
             <img
-              src={data.settings.logoUrl || '/logo-kknt37.png'}
+              src={data.settings.logoUrl || DEFAULT_DATA.settings.logoUrl}
               alt="Logo KKNT 37 Desa Cibeber"
               className="h-11 sm:h-12 object-contain"
             />
@@ -1659,7 +1659,7 @@ export default function App() {
           <div className="md:col-span-2 space-y-4">
             <div className="inline-block bg-white rounded-xl px-3.5 py-2">
               <img
-                src={data.settings.logoUrl || '/logo-kknt37.png'}
+                src={data.settings.logoUrl || DEFAULT_DATA.settings.logoUrl}
                 alt="Logo KKNT 37"
                 className="h-10 object-contain"
               />
