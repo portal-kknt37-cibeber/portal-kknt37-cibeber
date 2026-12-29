@@ -26,6 +26,8 @@ import {
   Globe,
   AlertCircle,
   Loader2,
+  ExternalLink,
+  MessageCircle,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import {
@@ -44,6 +46,40 @@ const formatRp = (n) =>
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(Number(n) || 0);
+
+function buildWhatsappUrl(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `https://wa.me/62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return `https://wa.me/${digits}`;
+  return `https://wa.me/62${digits}`;
+}
+
+function resolveSocialLink(platform, handle, url) {
+  const cleanUrl = String(url || '').trim();
+  const cleanHandle = String(handle || '').trim();
+  if (!cleanUrl && !cleanHandle) return null;
+
+  let href = cleanUrl;
+  if (!href && cleanHandle) {
+    const bare = cleanHandle.replace(/^@/, '');
+    if (platform === 'instagram') href = `https://instagram.com/${bare}`;
+    else if (platform === 'tiktok') href = `https://tiktok.com/@${bare}`;
+    else if (platform === 'youtube') href = `https://youtube.com/@${bare}`;
+  }
+  if (!href) return null;
+
+  let displayHandle = cleanHandle;
+  if (!displayHandle && cleanUrl) {
+    try {
+      const u = new URL(cleanUrl);
+      const seg = u.pathname.split('/').filter(Boolean)[0];
+      if (seg) displayHandle = seg.startsWith('@') ? seg : `@${seg}`;
+    } catch {}
+  }
+
+  return { href, displayHandle };
+}
 
 function mergeWithDefaults(incoming) {
   if (!incoming || typeof incoming !== 'object') return DEFAULT_DATA;
@@ -303,6 +339,31 @@ export default function App() {
       </>
     );
   }
+
+  const whatsappUrl = buildWhatsappUrl(data.settings.contactPhone);
+  const igInfo = resolveSocialLink(
+    'instagram',
+    data.settings.instagramHandle,
+    data.settings.instagramUrl
+  );
+  const ttInfo = resolveSocialLink(
+    'tiktok',
+    data.settings.tiktokHandle,
+    data.settings.tiktokUrl
+  );
+  const ytInfo = resolveSocialLink(
+    'youtube',
+    data.settings.youtubeHandle,
+    data.settings.youtubeUrl
+  );
+  const extraSocialInfo =
+    data.settings.extraSocialUrl || data.settings.extraSocialName
+      ? {
+          name: data.settings.extraSocialName || 'Media Sosial',
+          displayHandle: data.settings.extraSocialHandle || '',
+          href: String(data.settings.extraSocialUrl || '').trim() || '#',
+        }
+      : null;
 
   // Login Screen
   if (page === 'login') {
@@ -1541,20 +1602,102 @@ export default function App() {
                     <p className="text-sm text-slate-600">{data.settings.poskoAddress}</p>
                   </div>
                 </div>
-                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex gap-4">
+                <a
+                  href={`mailto:${data.settings.contactEmail}`}
+                  className="p-5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-[#168A45] transition flex gap-4"
+                >
                   <Mail className="w-5 h-5 text-[#0F4C28] shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-sm text-slate-900">Email Resmi</p>
                     <p className="text-sm text-slate-600">{data.settings.contactEmail}</p>
                   </div>
-                </div>
-                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex gap-4">
-                  <Phone className="w-5 h-5 text-[#0F4C28] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-sm text-slate-900">Telepon / WhatsApp</p>
-                    <p className="text-sm text-slate-600">{data.settings.contactPhone}</p>
+                </a>
+                <a
+                  href={whatsappUrl || '#'}
+                  target={whatsappUrl ? '_blank' : undefined}
+                  rel="noreferrer"
+                  className="p-5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-[#168A45] transition flex items-center justify-between gap-4"
+                >
+                  <div className="flex gap-4">
+                    <Phone className="w-5 h-5 text-[#0F4C28] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-sm text-slate-900">Telepon / WhatsApp</p>
+                      <p className="text-sm text-slate-600">{data.settings.contactPhone}</p>
+                    </div>
                   </div>
-                </div>
+                  {whatsappUrl && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#168A45] text-white text-xs font-bold shrink-0">
+                      <MessageCircle className="w-3.5 h-3.5" /> Chat WA
+                    </span>
+                  )}
+                </a>
+                {(igInfo || ttInfo || ytInfo || extraSocialInfo) && (
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <p className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-[#0F4C28]" /> Media Sosial Resmi
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {igInfo && (
+                        <a
+                          href={igInfo.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0F4C28] text-xs font-bold text-slate-800"
+                        >
+                          <span>Instagram</span>
+                          {igInfo.displayHandle && (
+                            <span className="text-[#168A45]">{igInfo.displayHandle}</span>
+                          )}
+                          <ExternalLink className="w-3 h-3 text-slate-400" />
+                        </a>
+                      )}
+                      {ttInfo && (
+                        <a
+                          href={ttInfo.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0F4C28] text-xs font-bold text-slate-800"
+                        >
+                          <span>TikTok</span>
+                          {ttInfo.displayHandle && (
+                            <span className="text-[#168A45]">{ttInfo.displayHandle}</span>
+                          )}
+                          <ExternalLink className="w-3 h-3 text-slate-400" />
+                        </a>
+                      )}
+                      {ytInfo && (
+                        <a
+                          href={ytInfo.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0F4C28] text-xs font-bold text-slate-800"
+                        >
+                          <span>YouTube</span>
+                          {ytInfo.displayHandle && (
+                            <span className="text-[#168A45]">{ytInfo.displayHandle}</span>
+                          )}
+                          <ExternalLink className="w-3 h-3 text-slate-400" />
+                        </a>
+                      )}
+                      {extraSocialInfo && (
+                        <a
+                          href={extraSocialInfo.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0F4C28] text-xs font-bold text-slate-800"
+                        >
+                          <span>{extraSocialInfo.name}</span>
+                          {extraSocialInfo.displayHandle && (
+                            <span className="text-[#168A45]">
+                              {extraSocialInfo.displayHandle}
+                            </span>
+                          )}
+                          <ExternalLink className="w-3 h-3 text-slate-400" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             <div className="rounded-3xl overflow-hidden border border-slate-200 min-h-[340px]">
@@ -1689,41 +1832,79 @@ export default function App() {
               ))}
             </ul>
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#C9A227]">
               Kontak & Media Sosial
             </h4>
-            <p className="text-xs text-white/75">{data.settings.contactEmail}</p>
-            <p className="text-xs text-white/75">{data.settings.contactPhone}</p>
-            <div className="flex gap-3 pt-2 text-xs font-semibold">
-              {data.settings.instagramUrl && (
+            <div className="space-y-2 text-xs">
+              {data.settings.contactEmail && (
                 <a
-                  href={data.settings.instagramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[#C9A227]"
+                  href={`mailto:${data.settings.contactEmail}`}
+                  className="flex items-center gap-2 text-white/80 hover:text-[#C9A227] transition break-all"
                 >
-                  Instagram
+                  <Mail className="w-3.5 h-3.5 text-[#C9A227] shrink-0" />
+                  <span>{data.settings.contactEmail}</span>
                 </a>
               )}
-              {data.settings.tiktokUrl && (
+              {data.settings.contactPhone && (
                 <a
-                  href={data.settings.tiktokUrl}
-                  target="_blank"
+                  href={whatsappUrl || '#'}
+                  target={whatsappUrl ? '_blank' : undefined}
                   rel="noreferrer"
-                  className="hover:text-[#C9A227]"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#168A45] hover:bg-[#1ea354] text-white font-semibold transition"
                 >
-                  TikTok
+                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{data.settings.contactPhone}</span>
                 </a>
               )}
-              {data.settings.youtubeUrl && (
+            </div>
+            <div className="flex flex-col gap-1.5 pt-1 text-xs">
+              {igInfo && (
                 <a
-                  href={data.settings.youtubeUrl}
+                  href={igInfo.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="hover:text-[#C9A227]"
+                  className="inline-flex items-center gap-1.5 text-white/85 hover:text-[#C9A227] transition"
                 >
-                  YouTube
+                  <span className="font-bold text-white">Instagram:</span>
+                  <span>{igInfo.displayHandle || 'Kunjungi Profil'}</span>
+                  <ExternalLink className="w-3 h-3 opacity-70" />
+                </a>
+              )}
+              {ttInfo && (
+                <a
+                  href={ttInfo.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-white/85 hover:text-[#C9A227] transition"
+                >
+                  <span className="font-bold text-white">TikTok:</span>
+                  <span>{ttInfo.displayHandle || 'Kunjungi Profil'}</span>
+                  <ExternalLink className="w-3 h-3 opacity-70" />
+                </a>
+              )}
+              {ytInfo && (
+                <a
+                  href={ytInfo.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-white/85 hover:text-[#C9A227] transition"
+                >
+                  <span className="font-bold text-white">YouTube:</span>
+                  <span>{ytInfo.displayHandle || 'Kunjungi Channel'}</span>
+                  <ExternalLink className="w-3 h-3 opacity-70" />
+                </a>
+              )}
+              {extraSocialInfo && (
+                <a
+                  href={extraSocialInfo.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-white/85 hover:text-[#C9A227] transition"
+                >
+                  <span className="font-bold text-white">{extraSocialInfo.name}:</span>
+                  <span>{extraSocialInfo.displayHandle || 'Buka Tautan'}</span>
+                  <ExternalLink className="w-3 h-3 opacity-70" />
                 </a>
               )}
             </div>

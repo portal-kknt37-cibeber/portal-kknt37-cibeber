@@ -60,9 +60,15 @@ export const DEFAULT_DATA = {
     contactEmail: 'kknt37.cibeber@unik-cipasung.ac.id',
     contactPhone: '0812-0000-0037',
     poskoAddress: 'Posko KKNT Kelompok 37, Desa Cibeber, Kec. Manonjaya, Kab. Tasikmalaya, Jawa Barat',
+    instagramHandle: '',
     instagramUrl: 'https://instagram.com',
+    tiktokHandle: '',
     tiktokUrl: 'https://tiktok.com',
-    youtubeUrl: 'https://youtube.com',
+    youtubeHandle: '',
+    youtubeUrl: '',
+    extraSocialName: '',
+    extraSocialHandle: '',
+    extraSocialUrl: '',
   },
   leaders: {
     kepalaDesa: {

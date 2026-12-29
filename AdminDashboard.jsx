@@ -440,6 +440,30 @@ export default function AdminDashboard({
     });
   }
 
+  function handleDeleteMember(id, name) {
+    if (data.members.length <= 1) {
+      showToast('Minimal harus ada 1 anggota dalam struktur.', 'error');
+      return;
+    }
+    if (!window.confirm(`Hapus anggota "${name}" dari struktur kelompok?`)) return;
+    updateData((prev) => {
+      const nextDues = { ...(prev.finance.memberDues || {}) };
+      delete nextDues[id];
+      return {
+        ...prev,
+        members: prev.members.filter((m) => m.id !== id),
+        finance: {
+          ...prev.finance,
+          memberDues: nextDues,
+        },
+      };
+    });
+    if (memEditId === id) {
+      setMemEditId(null);
+    }
+    showToast(`Anggota ${name} berhasil dihapus.`);
+  }
+
   function handleExportJSON() {
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: 'application/json',
@@ -2051,17 +2075,26 @@ export default function AdminDashboard({
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => {
-                      setMemEditId(m.id);
-                      setMemForm(m);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0"
-                    title="Edit & Upload Foto"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => {
+                        setMemEditId(m.id);
+                        setMemForm(m);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+                      title="Edit & Upload Foto"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteMember(m.id, m.name)}
+                      className="p-2 rounded-lg text-red-500 hover:bg-red-50"
+                      title="Hapus Anggota"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -2336,66 +2369,233 @@ export default function AdminDashboard({
                   }))
                 }
               />
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Email Resmi
-                  </label>
-                  <input
-                    value={data.settings.contactEmail}
-                    onChange={(e) =>
-                      updateData((p) => ({
-                        ...p,
-                        settings: { ...p.settings, contactEmail: e.target.value },
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                  />
+              <div className="pt-2 border-t border-slate-100 space-y-3">
+                <h2 className="text-sm font-extrabold text-[#0F4C28]">
+                  Kontak & Alamat Posko KKNT 37
+                </h2>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Email Resmi
+                    </label>
+                    <input
+                      value={data.settings.contactEmail || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, contactEmail: e.target.value },
+                        }))
+                      }
+                      placeholder="kknt37.cibeber@unik-cipasung.ac.id"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      No. WhatsApp / Telepon
+                    </label>
+                    <input
+                      value={data.settings.contactPhone || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, contactPhone: e.target.value },
+                        }))
+                      }
+                      placeholder="0812-3456-7890"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Saat diklik pengunjung di website publik, nomor ini otomatis membuka chat WhatsApp.
+                    </p>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    No. WhatsApp / Telepon
+                    Alamat Posko KKNT 37
                   </label>
                   <input
-                    value={data.settings.contactPhone}
+                    value={data.settings.poskoAddress || ''}
                     onChange={(e) =>
                       updateData((p) => ({
                         ...p,
-                        settings: { ...p.settings, contactPhone: e.target.value },
+                        settings: { ...p.settings, poskoAddress: e.target.value },
                       }))
                     }
+                    placeholder="Posko KKNT Kelompok 37, Desa Cibeber, Kec. Manonjaya..."
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
                   />
                 </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Link Instagram
-                  </label>
-                  <input
-                    value={data.settings.instagramUrl}
-                    onChange={(e) =>
-                      updateData((p) => ({
-                        ...p,
-                        settings: { ...p.settings, instagramUrl: e.target.value },
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                  />
+                  <h2 className="text-sm font-extrabold text-[#0F4C28]">
+                    Akun & Tautan Media Sosial (Tampil di Bagian Bawah Website & Halaman Kontak)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Isi nama akun (@username) agar langsung tampil di website publik. Link URL akan otomatis terhubung atau bisa ditempel langsung.
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Link TikTok
-                  </label>
-                  <input
-                    value={data.settings.tiktokUrl}
-                    onChange={(e) =>
-                      updateData((p) => ({
-                        ...p,
-                        settings: { ...p.settings, tiktokUrl: e.target.value },
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                  />
+
+                {/* Instagram */}
+                <div className="grid sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Nama Akun Instagram (@username)
+                    </label>
+                    <input
+                      value={data.settings.instagramHandle || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, instagramHandle: e.target.value },
+                        }))
+                      }
+                      placeholder="mis. @kknt37.cibeber"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Link URL Instagram (opsional jika username diisi)
+                    </label>
+                    <input
+                      value={data.settings.instagramUrl || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, instagramUrl: e.target.value },
+                        }))
+                      }
+                      placeholder="https://instagram.com/kknt37.cibeber"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* TikTok */}
+                <div className="grid sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Nama Akun TikTok (@username)
+                    </label>
+                    <input
+                      value={data.settings.tiktokHandle || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, tiktokHandle: e.target.value },
+                        }))
+                      }
+                      placeholder="mis. @kknt37.cibeber"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Link URL TikTok (opsional jika username diisi)
+                    </label>
+                    <input
+                      value={data.settings.tiktokUrl || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, tiktokUrl: e.target.value },
+                        }))
+                      }
+                      placeholder="https://tiktok.com/@kknt37.cibeber"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* YouTube */}
+                <div className="grid sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Nama Channel YouTube (opsional)
+                    </label>
+                    <input
+                      value={data.settings.youtubeHandle || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, youtubeHandle: e.target.value },
+                        }))
+                      }
+                      placeholder="mis. @kknt37cibeber"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Link URL YouTube (kosongkan jika tidak ada)
+                    </label>
+                    <input
+                      value={data.settings.youtubeUrl || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, youtubeUrl: e.target.value },
+                        }))
+                      }
+                      placeholder="https://youtube.com/@kknt37cibeber"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* Media Sosial / Tautan Lainnya */}
+                <div className="grid sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Platform Lainnya (opsional)
+                    </label>
+                    <input
+                      value={data.settings.extraSocialName || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, extraSocialName: e.target.value },
+                        }))
+                      }
+                      placeholder="mis. Facebook / Linktree"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Nama Akun / Label
+                    </label>
+                    <input
+                      value={data.settings.extraSocialHandle || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, extraSocialHandle: e.target.value },
+                        }))
+                      }
+                      placeholder="mis. KKNT 37 Desa Cibeber"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Link URL Tambahan
+                    </label>
+                    <input
+                      value={data.settings.extraSocialUrl || ''}
+                      onChange={(e) =>
+                        updateData((p) => ({
+                          ...p,
+                          settings: { ...p.settings, extraSocialUrl: e.target.value },
+                        }))
+                      }
+                      placeholder="https://..."
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                    />
+                  </div>
                 </div>
               </div>
               <div>
